@@ -19,6 +19,13 @@ Optional stretch: service mesh (Cloud Service Mesh, mTLS, cross-cluster calls) a
 
 ## 2. Architecture (high level)
 
+![Architecture: GCP Multi-Cloud Kubernetes Fleet](docs/architecture/architecture.png)
+
+Editable source: [`docs/architecture/architecture.svg`](docs/architecture/architecture.svg). The diagram is a first draft and will be updated as names, regions and services are confirmed.
+
+<details>
+<summary>Text version</summary>
+
 ```
                          GitHub (bikram-singh)
               code + Terraform + GitOps manifests + Actions
@@ -42,7 +49,8 @@ Optional stretch: service mesh (Cloud Service Mesh, mTLS, cross-cluster calls) a
    +----------------+       +------------------+      +------------------+
 ```
 
-A proper architecture diagram with real service icons will be added under `docs/architecture/`.
+
+</details>
 
 ## 3. Phases
 
