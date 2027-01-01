@@ -1,152 +1,107 @@
-# gcp-multicloud-k8s-fleet
+<div align="center">
 
-One control plane for three clouds: manage **GKE (GCP)**, **EKS (AWS)** and **AKS (Azure)** as a single fleet from GCP, and layer enterprise practices on top: GitOps, central secrets, and progressive delivery (canary + rollback).
+# ☸️ gcp-multicloud-k8s-fleet
 
-> **Status: planning.** Nothing is built yet. Names marked `<placeholder>` will be confirmed before anything is created. This README is updated after every phase.
+### One Kubernetes Fleet Across GKE, EKS and AKS
+
+### GKE fleet · Attached clusters · Config Sync · Cloud Deploy · External Secrets · Cloud Service Mesh
+
+[![Terraform](https://img.shields.io/badge/Terraform--IaC-844FBA?logo=terraform&logoColor=white)](https://www.terraform.io)
+[![Google Cloud](https://img.shields.io/badge/Google%20Cloud--GCP-4285F4?logo=googlecloud&logoColor=white)](https://cloud.google.com)
+[![AWS](https://img.shields.io/badge/AWS--Amazon-FF9900?logo=amazonwebservices&logoColor=white)](https://aws.amazon.com)
+[![Azure](https://img.shields.io/badge/Azure--Microsoft-0078D4?logo=microsoftazure&logoColor=white)](https://azure.microsoft.com)
+[![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)](https://github.com/features/actions)
+[![Status](https://img.shields.io/badge/Status--Planned,%20not%20built%20yet-F59E0B)](#-status)
+
+![One Kubernetes Fleet Across GKE, EKS and AKS](docs/images/architecture.png)
+
+</div>
 
 ---
 
-## 1. Goal
+## 🚧 Status
 
-Show how one team can run Kubernetes on three clouds with **one** way to:
+**Planned, not built yet.** The design and plan are ready. The diagram will be updated as each phase is built.
 
-- see and reach every cluster (fleet + Connect gateway)
-- deploy the same app and guardrails everywhere (GitOps + Policy Controller)
-- handle secrets without putting them in Git (External Secrets + Secret Manager)
-- release safely to all clusters (GitHub Actions + Cloud Deploy, canary and rollback)
+---
 
-Optional stretch: service mesh (Cloud Service Mesh, mTLS, cross-cluster calls) as a separate article.
+## 🎯 What this project shows
 
-## 2. Architecture (high level)
+Three clusters in three clouds are managed from one place. GCP holds the fleet, the Git-driven config, the release pipeline and the secrets, and every cluster is treated the same way.
 
-![Architecture: GCP Multi-Cloud Kubernetes Fleet](docs/architecture/architecture.png)
+- **One fleet.** GKE is native, EKS and AKS are attached through the Connect agent.
+- **GitOps.** Config Sync pulls one Git repo and applies it to every cluster.
+- **One release path.** Cloud Deploy rolls the same app out to all three.
+- **One place for secrets.** Secret Manager is read by External Secrets in each cluster.
+- **One mesh.** Cloud Service Mesh gives the clusters a shared trust domain.
 
-Editable source: [`docs/architecture/architecture.svg`](docs/architecture/architecture.svg). The diagram is a first draft and will be updated as names, regions and services are confirmed.
+---
 
-<details>
-<summary>Text version</summary>
+## 🧭 Architecture
 
-```
-                         GitHub (bikram-singh)
-              code + Terraform + GitOps manifests + Actions
-                                  |
-                 Workload Identity Federation (keyless)
-                                  |
-                                  v
-   +-----------------------------------------------------------+
-   |                  GCP  (control plane)                      |
-   |  Fleet (GKE Enterprise)   Connect gateway                  |
-   |  Config Sync + Policy Controller                           |
-   |  Secret Manager           Cloud Deploy                     |
-   |  Artifact Registry        Cloud Monitoring / Logging       |
-   +--------+-------------------------+-------------------------+
-            |                         |                         |
-            v                         v                         v
-   +----------------+       +------------------+      +------------------+
-   |  GKE (GCP)     |       |  EKS (AWS)       |      |  AKS (Azure)     |
-   |  member        |       |  attached        |      |  attached        |
-   |  2 small nodes |       |  2 small nodes   |      |  2 small nodes   |
-   +----------------+       +------------------+      +------------------+
-```
+The diagram above is the planned design. The flow, step by step:
 
+1. A change is pushed to the GitHub repo and GitHub Actions builds the image into Artifact Registry.
+2. Config Sync in each cluster pulls the manifests from Git and applies them.
+3. Cloud Deploy creates a release and rolls it out to each cluster through the Connect gateway.
+4. External Secrets reads secrets from Secret Manager, so no secret is stored in Git.
+5. Cloud Service Mesh connects the sample app across the clusters with mutual TLS.
 
-</details>
+> The diagram is a first version. It will be updated as each phase is built and tested.
 
-## 3. Phases
+---
 
-| Phase | What | Effort | Difficulty |
+## 🗺️ Build plan
+
+| # | Phase | Effort | Done |
 |---|---|---|---|
-| 0 | Terraform the three small clusters; attach EKS and AKS to the GCP fleet (Connect gateway) | 1 day | Medium |
-| 1 | GitOps: Config Sync (Argo CD optional) pushes the same app and Policy Controller guardrails from one Git repo to all three | 1 day | Medium |
-| 2 | Central secrets: External Secrets Operator syncs Secret Manager into EKS and AKS pods using Workload Identity Federation | 0.5 to 1 day | Medium |
-| 3 | CI/CD: GitHub Actions builds once; Cloud Deploy releases to the three clusters with canary and rollback | 1 day | Medium to high |
-| 4 (stretch) | Service mesh: Cloud Service Mesh, mTLS, cross-cluster calls | 1.5 to 2 days | High |
-| Docs | README, architecture diagram, Medium article | spread across phases | - |
+| 0 | Project, billing, Terraform, GitHub Actions with OIDC | 0.5 day | ⬜ |
+| 1 | GKE cluster and fleet | 0.5 day | ⬜ |
+| 2 | EKS and AKS clusters, attach to the fleet | 1 day | ⬜ |
+| 3 | Config Sync with a shared Git repo | 0.5 day | ⬜ |
+| 4 | Cloud Deploy to all three | 1 day | ⬜ |
+| 5 | External Secrets with Secret Manager | 0.5 day | ⬜ |
+| 6 | Service mesh and docs | 1 day | ⬜ |
 
-Target: phases 0 to 3 in 3 to 4 days. The mesh is optional and can become a second article.
-
-## 4. Names (placeholders, to be confirmed)
-
-| Item | Placeholder |
-|---|---|
-| GitHub repo | `gcp-multicloud-k8s-fleet` (created) |
-| GCP project ID | `<mcf-k8s-fleet-xxxx>` (check it is free; add a suffix if not) |
-| Region (GCP / AWS / Azure) | `<asia-south1>` / `<ap-south-1>` / `<centralindia>` (to confirm against quotas) |
-| Fleet name | `<multicloud-fleet>` |
-| Clusters | `gke-fleet-01`, `eks-fleet-01`, `aks-fleet-01` |
-| Domain | `gcpcloudhub.in` (Cloud DNS) |
-
-## 5. Ground rules
-
-- **Keyless auth:** Workload Identity Federation for GitHub Actions. No long-lived keys.
-- **Everything is destroyed when done** (`terraform destroy`), ideally every evening, and rebuilt from code.
-- **No NAT gateway on AWS** for the lab (public subnets) to save cost.
-- **Do not use the AWS management account** for the lab.
-- **Existing projects are never touched** (including the AgentOps projects).
-- Nothing expensive or irreversible is created before the plan is approved.
-
-## 6. Cost safeguards (estimates, re-check with pricing calculators)
-
-- EKS control plane is about $0.10 per hour and is paid from the new-account credits.
-- AKS control plane is free on the Free tier.
-- GKE Enterprise / fleet features on attached clusters are billed per vCPU per hour (verify the current price and any trial).
-- Left running, roughly $8 to $12 per day in total. Destroying every evening brings it down to a few dollars per day.
-- Budget alerts on all three clouds before the first resource is created.
-
-## 7. Before we start (checklist)
-
-- [ ] Names and regions confirmed
-- [ ] GCP project slot available on the billing account
-- [ ] AWS credit balance and expiry checked (Billing and Cost Management, Credits)
-- [ ] Azure credit and expiry checked; vCPU quota fits 2 small AKS nodes
-- [ ] Budget alerts created (GCP, AWS, Azure)
-- [ ] Workload Identity Federation for GitHub Actions planned
-- [ ] Decision: Config Sync only, or Config Sync + Argo CD
-- [ ] Decision: service mesh in or out
-
-## 8. Repository layout
-
-```
-.
-|-- terraform/
-|   |-- gcp/        GCP project services, fleet, GKE, WIF, Secret Manager
-|   |-- aws/        VPC (public subnets), EKS
-|   `-- azure/      Resource group, AKS
-|-- gitops/
-|   |-- base/       Shared app + Policy Controller constraints
-|   `-- clusters/   Per-cluster overlays
-|-- k8s/app/        Sample application
-|-- scripts/        Helper and teardown scripts
-|-- docs/
-|   |-- architecture/   Diagrams
-|   `-- snapshots/      Screenshots (aws, azure, gcp), original and unedited
-`-- .github/workflows/  CI/CD pipelines
-```
-
-## 9. How we work
-
-1. One step at a time. Every step is recorded in a private step-by-step guide kept locally (not in Git).
-2. Console work is written as numbered clicks plus the click path.
-3. Commands are given as one combined block, one command per line.
-4. Screenshots are kept unedited under `docs/snapshots/<cloud>`.
-5. This README is updated at the end of each phase.
-
-## 10. Progress
-
-| Phase | Status |
-|---|---|
-| Planning | In progress |
-| 0 - Clusters and fleet | Not started |
-| 1 - GitOps and policy | Not started |
-| 2 - Central secrets | Not started |
-| 3 - CI/CD and canary | Not started |
-| 4 - Service mesh (optional) | Not decided |
-| Medium article | Not started |
-
-## 11. Teardown
-
-A single teardown script (destroy order: workloads, fleet memberships, clusters, networks) will live in `scripts/` and is run at the end of every session.
+Total: about 5 days of build plus documentation. Each phase ends with a check and screenshots.
 
 ---
 
-Author: Bikram Singh ([bikram-singh](https://github.com/bikram-singh))
+## 📁 Repository structure
+
+Planned layout. Folders appear as each phase is built.
+
+```text
+gcp-multicloud-k8s-fleet/
+├── README.md
+├── HANDOFF.md
+├── .github/
+│   └── workflows/        Terraform plan and apply, one per cloud
+├── terraform/
+│   ├── gcp/          project, GKE, fleet, Secret Manager, Cloud Deploy
+│   ├── aws/          VPC and EKS
+│   └── azure/        VNet and AKS
+├── fleet-config/         manifests and Helm charts that Config Sync applies
+├── scripts/              checks and tests
+└── docs/
+    ├── images/           architecture.svg, architecture.png
+    ├── runbooks/         one short runbook per phase
+    └── snapshots/
+        ├── aws/
+        ├── azure/
+        └── gcp/
+```
+
+---
+
+## 💰 Cost and cleanup
+
+Three managed clusters cost money while they run, so this is the most expensive of the labs (roughly tens of dollars per day with all three up, an estimate to check). Build it in one or two days and destroy it each evening with `terraform destroy`. The Azure trial credit usually ends 30 days after sign-up, so start early. Costs below are estimates to check with the pricing calculators.
+
+---
+
+## 📚 More
+
+- [HANDOFF.md](HANDOFF.md): the agreed plan, constraints and open decisions for this project
+- Medium article: to be written after the build
+- Screenshots are kept in `docs/snapshots/` in one folder per cloud
