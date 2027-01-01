@@ -1,0 +1,33 @@
+# Private working guide (Word SOP) - never commit
+*.docx
+docs-private/
+
+# Zips used to deliver files
+*.zip
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!example.tfvars
+crash.log
+.terraform.lock.hcl.bak
+
+# Secrets and keys
+*.pem
+*.key
+*.json.key
+credentials*
+.env
+.env.*
+
+# Kubernetes / cloud local config
+kubeconfig*
+.kube/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
